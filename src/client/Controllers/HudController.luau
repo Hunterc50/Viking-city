@@ -290,10 +290,16 @@ function HudController:Start()
 			table.insert(bits, def.Workers .. (def.Workers == 1 and " job" or " jobs"))
 		end
 		for res, rate in def.Produces or {} do
-			table.insert(bits, string.format("+%.2g %s/s per worker", rate, res))
+			table.insert(bits, string.format(def.Passive and "+%.2g %s/s, no workers" or "+%.2g %s/s per worker", rate, res))
 		end
 		if def.Storage then
 			table.insert(bits, "+" .. def.Storage .. " storage")
+		end
+		for res, amount in def.StorageFor or {} do
+			table.insert(bits, "+" .. amount .. " " .. res .. " storage")
+		end
+		if def.ExtraWarriors then
+			table.insert(bits, "+" .. def.ExtraWarriors .. " warriors")
 		end
 		if def.Happiness then
 			table.insert(bits, "+" .. def.Happiness .. " happiness")
@@ -307,9 +313,17 @@ function HudController:Start()
 			return def.Housing .. " homes"
 		elseif def.Produces then
 			local res = next(def.Produces)
+			if not def.Workers then
+				return res .. ", no workers"
+			end
 			return res .. ", " .. def.Workers .. (def.Workers == 1 and " job" or " jobs")
 		elseif def.Storage then
 			return "+" .. def.Storage .. " storage"
+		elseif def.StorageFor then
+			local res, amount = next(def.StorageFor)
+			return "+" .. amount .. " " .. res
+		elseif def.ExtraWarriors then
+			return "+" .. def.ExtraWarriors .. " warriors"
 		elseif def.Happiness then
 			return "+" .. def.Happiness .. " happiness"
 		end
@@ -327,6 +341,9 @@ function HudController:Start()
 			tipCost.TextColor3 = THEME.Bad
 		elseif def.Requires and not known[def.Requires] then
 			tipCost.Text = "🔒 Research " .. Config.Tech[def.Requires].Name .. " first (T)"
+			tipCost.TextColor3 = THEME.Bad
+		elseif def.NeedsBuilding and not (lastState and lastState.buildingTypes and lastState.buildingTypes[def.NeedsBuilding]) then
+			tipCost.Text = "🔒 Build a " .. Config.Buildings[def.NeedsBuilding].Display .. " first"
 			tipCost.TextColor3 = THEME.Bad
 		else
 			local affordable = lastState and Grid.canAfford(lastState.resources, def.Cost)
@@ -609,13 +626,14 @@ function HudController:Start()
 		for _, name in Config.ResourceOrder do
 			local value = state.resources[name] or 0
 			local resLabel = resLabels[name]
-			resLabel.Text = string.format("%s %d/%d", name, value, state.storage)
+			local cap = state.caps and state.caps[name] or state.storage
+			resLabel.Text = string.format("%s %d/%d", name, value, cap)
 			-- flash green when it goes up, red when it goes down
 			local before = lastValues[name]
 			if before and value ~= before and math.abs(value - before) >= 1 then
 				resLabel.TextColor3 = value > before and THEME.Good or THEME.Bad
-				TweenService:Create(resLabel, TweenInfo.new(0.8), { TextColor3 = value >= state.storage and THEME.Accent or THEME.Text }):Play()
-			elseif value >= state.storage then
+				TweenService:Create(resLabel, TweenInfo.new(0.8), { TextColor3 = value >= cap and THEME.Accent or THEME.Text }):Play()
+			elseif value >= cap then
 				resLabel.TextColor3 = THEME.Accent -- full: build a storehouse
 			end
 			lastValues[name] = value
@@ -688,6 +706,10 @@ function HudController:Start()
 				entry.button.BackgroundTransparency = 0.55
 			elseif def.Requires and not known[def.Requires] then
 				entry.cost.Text = "🔒 " .. Config.Tech[def.Requires].Name
+				entry.cost.TextColor3 = THEME.Muted
+				entry.button.BackgroundTransparency = 0.55
+			elseif def.NeedsBuilding and not (state.buildingTypes and state.buildingTypes[def.NeedsBuilding]) then
+				entry.cost.Text = "🔒 " .. Config.Buildings[def.NeedsBuilding].Display
 				entry.cost.TextColor3 = THEME.Muted
 				entry.button.BackgroundTransparency = 0.55
 			else

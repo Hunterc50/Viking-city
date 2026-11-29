@@ -225,6 +225,16 @@ function VillagerService:OnBuildingRemoved(colony, buildingId: number)
 	end
 end
 
+-- Does someone work at building `buildingId`?
+function VillagerService:Staffed(colony, buildingId: number): boolean
+	for _, v in colony.villagers do
+		if v.job == buildingId and not v.down then
+			return true
+		end
+	end
+	return false
+end
+
 function VillagerService:Cleanup(colony)
 	-- Models live inside the plot, which PlotService destroys.
 	colony.villagers = {}
@@ -283,8 +293,12 @@ local function produce(colony, dt: number)
 	local season = services.SeasonService:Current()
 	local blessing = services.RiteService and services.RiteService:Blessing(colony) or nil
 	for id, b in colony.buildings do
-		local produces = Config.Buildings[b.type].Produces
+		local def = Config.Buildings[b.type]
+		local produces = def.Produces
 		local n = workers[id]
+		if def.Passive then
+			n = 1 -- bees and the like work without anyone tending them
+		end
 		if produces and n then
 			for resource, rate in produces do
 				-- crops only grow outside winter
@@ -298,6 +312,13 @@ local function produce(colony, dt: number)
 					bonus *= 1.3
 				elseif b.type == "LoreHall" and ColonyService:Has(colony, "SagaTellers") then
 					bonus *= 1.5
+				elseif b.type == "Apiary" and ColonyService:Has(colony, "Beekeeping") then
+					bonus *= 2
+				elseif b.type == "Market" and ColonyService:Has(colony, "Coinage") then
+					bonus *= 1.5
+				end
+				if def.Passive then
+					bonus /= efficiency -- the bees don't care how happy anyone is
 				end
 				if blessing then
 					if b.type == "Farm" and blessing.Farm then
@@ -388,7 +409,9 @@ local function updateHappiness(colony, dt: number)
 	local homeless = math.max(0, pop - housing)
 	target -= homeless * 8
 	if colony.cold then
-		target -= V.ColdHappiness
+		-- a hot sauna takes the sting out of cold homes
+		local warm = services.ColonyService:HasBuilding(colony, "Bathhouse")
+		target -= warm and V.ColdHappiness / 2 or V.ColdHappiness
 	end
 	-- buildings and traits that cheer people up (each building type counts once)
 	local cheered = {}
@@ -535,6 +558,11 @@ local WORK = {
 	HuntingLodge = { task = "Hammer", carry = "Hide" },
 	Fishery = { task = "Farm", carry = "Sack" },
 	Brewhouse = { task = "Hammer", carry = "Sack" },
+	SheepFold = { task = "Farm", carry = "Hide" },
+	Market = { task = "Hammer", carry = "Sack" },
+	Bathhouse = { task = "Chop", carry = "Log" },
+	HealersHut = { task = "Farm" },
+	Temple = { task = "Hammer" },
 }
 
 -- Where goods are taken: the storehouse, or else the biggest hall.
@@ -576,8 +604,8 @@ local function walk(colony, v, now: number)
 		target = pointNear(colony, storeOf(colony))
 		carry = WORK[job.type].carry
 	elseif job and rng:NextNumber() < 0.85 then
-		if job.type == "Farm" then
-			-- out among the crop rows
+		if job.type == "Farm" or job.type == "SheepFold" or job.type == "Market" or job.type == "TrainingGround" then
+			-- out among the crop rows, the flock or the stalls
 			local h = job.sx * Config.CELL / 2 - 2.5
 			target = job.center + Vector3.new(rng:NextNumber(-h, h), 0, rng:NextNumber(-h, h))
 		else

@@ -282,22 +282,104 @@ Config.Buildings = {
 		Cost = { Wood = 40, Stone = 15 },
 		Workers = 1,
 	},
+
+	-- Village life ------------------------------------------------------------
+	SheepFold = {
+		Display = "Sheep Fold",
+		Description = "A wattle pen and a shepherd's hut. 1 shepherd keeps sheep for mutton and fleeces (hides), so you get hides without hunting.",
+		Size = { 3, 3 },
+		Cost = { Wood = 35 },
+		Workers = 1,
+		Produces = { Food = 0.16, Hides = 0.03 },
+	},
+	Apiary = {
+		Display = "Apiary",
+		Description = "Straw beehives in a little garden. The bees work for free: honey every day and +2 happiness. Beekeeping doubles it.",
+		Size = { 2, 2 },
+		Cost = { Wood = 20, Food = 10 },
+		Passive = true, -- produces without workers
+		Produces = { Food = 0.05 },
+		Happiness = 2,
+	},
+	Granary = {
+		Display = "Granary",
+		Description = "A raised, rat-proof grain store. +400 Food storage, so you can lay in plenty for the long winter.",
+		Size = { 2, 2 },
+		Cost = { Wood = 45, Stone = 15 },
+		StorageFor = { Food = 400 },
+	},
+	Well = {
+		Display = "Village Well",
+		Description = "Fresh water close to home. +3 happiness, and the women of the village meet and gossip here.",
+		Size = { 1, 1 },
+		Cost = { Stone = 20, Wood = 5 },
+		Happiness = 3,
+	},
+	Market = {
+		Display = "Market Square",
+		Description = "Stalls under striped awnings. 2 merchants sell your goods for silver, and the bustle gives +4 happiness. Coinage makes it pay more.",
+		Size = { 3, 3 },
+		Cost = { Wood = 60, Stone = 25 },
+		Workers = 2,
+		Produces = { Silver = 0.06 },
+		Happiness = 4,
+		Rank = 2, -- Chieftain
+	},
+	Bathhouse = {
+		Display = "Bathhouse",
+		Description = "A steaming sauna by a cold plunge pool. 1 keeper stokes the stones. +6 happiness, and in winter it takes the sting out of cold hearths.",
+		Size = { 2, 2 },
+		Cost = { Wood = 50, Stone = 25 },
+		Workers = 1,
+		Happiness = 6,
+		Warmth = true, -- halves the unhappiness of cold homes in winter
+	},
+	HealersHut = {
+		Display = "Healer's Hut",
+		Description = "A wise woman with herbs and bandages. 1 healer: your fallen settlers and warriors get back on their feet twice as fast. +2 happiness.",
+		Size = { 2, 2 },
+		Cost = { Wood = 30, Stone = 10, Food = 20 },
+		Workers = 1,
+		Happiness = 2,
+		Heals = 0.5, -- multiplies the time a fallen villager needs to recover
+	},
+	TrainingGround = {
+		Display = "Training Ground",
+		Description = "Straw targets, a sparring ring and weapon racks. Lets you hire 3 more warriors (J), and they fight with 25 more health.",
+		Size = { 3, 3 },
+		Cost = { Wood = 60, Stone = 20, Silver = 10 },
+		ExtraWarriors = 3,
+		Rank = 2, -- Chieftain
+	},
+	Temple = {
+		Display = "Temple",
+		Description = "A tall stave temple with dragon-head gables. 2 priests gather Lore from the offerings, and the whole village gets +10 happiness. Needs a Shrine first.",
+		Size = { 3, 4 },
+		Cost = { Wood = 90, Stone = 70, Silver = 25 },
+		Workers = 2,
+		Produces = { Lore = 0.08 },
+		Happiness = 10,
+		NeedsBuilding = "Shrine",
+		Rank = 3, -- Hersir
+	},
 }
 
 -- Tabs of the build menu, in order, and the buildings on each tab.
 -- Icon is an emoji shown on the tab and on each building card.
 Config.BuildCategories = {
 	{ Name = "Housing", Icon = "🏠", Buildings = { "Longhouse", "Cottage", "GreatHall" } },
-	{ Name = "Production", Icon = "🌾", Buildings = { "Farm", "Fishery", "Woodcutter", "Quarry", "HuntingLodge", "Storehouse" } },
+	{ Name = "Production", Icon = "🌾", Buildings = { "Farm", "Fishery", "SheepFold", "Apiary", "HuntingLodge", "Woodcutter", "Quarry" } },
+	{ Name = "Village", Icon = "🏘️", Buildings = { "Storehouse", "Granary", "Well", "Market", "Bathhouse", "HealersHut" } },
 	{ Name = "Lore & Craft", Icon = "📜", Buildings = { "LoreHall", "Smithy", "Brewhouse" } },
-	{ Name = "Faith", Icon = "🔥", Buildings = { "Shrine" } },
-	{ Name = "War & Sea", Icon = "⚔️", Buildings = { "Palisade", "PalisadeGate", "Watchtower", "Shipyard", "Jetty" } },
+	{ Name = "Faith", Icon = "🔥", Buildings = { "Shrine", "Temple" } },
+	{ Name = "War & Sea", Icon = "⚔️", Buildings = { "Palisade", "PalisadeGate", "Watchtower", "TrainingGround", "Shipyard", "Jetty" } },
 	{ Name = "Decorations", Icon = "🪵", Buildings = { "DecorTorch", "DecorBrazier", "DecorRuneStone", "DecorBanner", "DecorShieldRack", "DecorTotem", "DecorAntlers", "DecorWoodpile" } },
 }
 
 Config.BuildingIcons = {
 	Longhouse = "🏠", Cottage = "🏡", GreatHall = "🏰",
 	Farm = "🌾", Fishery = "🐟", Woodcutter = "🪓", Quarry = "⛏️", HuntingLodge = "🦌", Storehouse = "📦",
+	SheepFold = "🐑", Apiary = "🐝", Granary = "🛖", Well = "🪣", Market = "⚖️", Bathhouse = "♨️", HealersHut = "🌿", TrainingGround = "🎯", Temple = "⛪",
 	LoreHall = "📜", Smithy = "⚒️", Brewhouse = "🍯", Shrine = "🗿", Palisade = "🛡️", PalisadeGate = "🚪", Watchtower = "🏹", Shipyard = "⛵", Jetty = "⚓",
 	DecorTorch = "🔥", DecorBrazier = "🔥", DecorRuneStone = "🪨", DecorBanner = "🚩", DecorShieldRack = "🛡️", DecorTotem = "🗿", DecorAntlers = "🦌", DecorWoodpile = "🪵",
 }
@@ -522,23 +604,32 @@ Config.Quests = {
 	{ Title = "Fell your first trees", Text = "Press 1 for the Axe, walk up to a tree and click to swing until it falls.", Kind = "stat", Stat = "chop", Goal = 3, Reward = { Wood = 15 } },
 	{ Title = "A woodcutter's hut", Text = "Build a Woodcutter. Idle villagers will take the jobs.", Kind = "building", Building = "Woodcutter", Goal = 1, Reward = { Wood = 20 } },
 	{ Title = "Break some stone", Text = "Press 2 for the Pickaxe, walk up to a rock and click to swing until it breaks.", Kind = "stat", Stat = "mine", Goal = 2, Reward = { Stone = 15 } },
+	{ Title = "Flocks and fleeces", Text = "Build a Sheep Fold (Production tab). Its shepherd brings mutton and fleeces, so you get Hides without hunting.", Kind = "building", Building = "SheepFold", Goal = 1, Reward = { Wood = 15, Food = 10 } },
 	{ Title = "The hunt", Text = "Press 3 for the Bow and shoot a deer in the meadow behind your plot.", Kind = "stat", Stat = "deer", Goal = 1, Reward = { Food = 20 } },
 	{ Title = "Strike a bargain", Text = "Visit Ottar's stall on your beach (hold E) and make a trade.", Kind = "stat", Stat = "trade", Goal = 1, Reward = { Silver = 5 } },
 	{ Title = "Room to grow", Text = "Build an A-frame Cottage (Housing tab). Free beds bring babies and newcomers.", Kind = "building", Building = "Cottage", Goal = 1, Reward = { Wood = 20, Stone = 10 } },
 	{ Title = "Keepers of lore", Text = "Build a Lore Hall. Its skalds earn Lore for research.", Kind = "building", Building = "LoreHall", Goal = 1, Reward = { Lore = 10 } },
 	{ Title = "New knowledge", Text = "Press T and research anything.", Kind = "tech", Goal = 1, Reward = { Wood = 30 } },
+	{ Title = "Sweet honey", Text = "Build an Apiary (Production tab). Bees need no workers: free honey and happier people.", Kind = "building", Building = "Apiary", Goal = 1, Reward = { Food = 20, Lore = 5 } },
 	{ Title = "A growing village", Text = "Reach 8 people. Keep everyone fed, housed and happy.", Kind = "population", Goal = 8, Reward = { Silver = 10 } },
+	{ Title = "Fresh water", Text = "Dig a Village Well (Village tab). Every kind of comfort building adds happiness, and happy people have more babies.", Kind = "building", Building = "Well", Goal = 1, Reward = { Stone = 10, Wood = 10 } },
+	{ Title = "Ready for winter", Text = "Build a Granary (Village tab). Fields freeze in winter, so store up food while you can.", Kind = "building", Building = "Granary", Goal = 1, Reward = { Food = 40 } },
 	{ Title = "Plunder Greywater", Text = "Walk west to Greywater Hold, chop through its gate with your axe, beat the guards and plunder a chest (E).", Kind = "stat", Stat = "plunder", Goal = 1, Reward = { Silver = 10 } },
+	{ Title = "Market day", Text = "Become a Chieftain (grow your village), then build a Market Square (Village tab). Its merchants earn silver all day.", Kind = "building", Building = "Market", Goal = 1, Reward = { Silver = 10, Wood = 20 } },
 	{ Title = "Shipwrights", Text = "Build a Shipyard (War & Sea tab).", Kind = "building", Building = "Shipyard", Goal = 1, Reward = { Wood = 40 } },
 	{ Title = "Take to the sea", Text = "Research Karve (T), then hold E at the end of your jetty to launch.", Kind = "stat", Stat = "launch", Goal = 1, Reward = { Food = 30 } },
 	{ Title = "Master of the fjord", Text = "Sink the Greywater Raider ship: F for volleys, or ram it at full speed.", Kind = "stat", Stat = "sunk", Goal = 1, Reward = { Silver = 20 } },
 	{ Title = "Hold the line", Text = "Build a Watchtower, then beat off a raid on your village.", Kind = "stat", Stat = "defend", Goal = 1, Reward = { Silver = 15, Wood = 40 } },
+	{ Title = "The healer's craft", Text = "Build a Healer's Hut (Village tab). Fallen settlers and warriors recover twice as fast.", Kind = "building", Building = "HealersHut", Goal = 1, Reward = { Food = 30 } },
 	{ Title = "A chieftain's hall", Text = "Research Chieftainship and build a Great Hall.", Kind = "building", Building = "GreatHall", Goal = 1, Reward = { Silver = 30, Lore = 20 } },
 	{ Title = "Fishers of the fjord", Text = "Build a Fishery (Production tab). It feeds your people even in winter.", Kind = "building", Building = "Fishery", Goal = 1, Reward = { Wood = 30 } },
+	{ Title = "Drill the warband", Text = "Build a Training Ground (War & Sea tab). You can hire 3 more warriors and they are tougher.", Kind = "building", Building = "TrainingGround", Goal = 1, Reward = { Silver = 15 } },
 	{ Title = "Shield wall!", Text = "Hire warriors (J), have them follow you, then press G to form a shield wall.", Kind = "stat", Stat = "formation", Goal = 1, Reward = { Silver = 15 } },
 	{ Title = "Storm the gate", Text = "Lead your war band in a wedge (G) and break down a rival hold's gate.", Kind = "stat", Stat = "gate", Goal = 1, Reward = { Silver = 40, Lore = 20 } },
 	{ Title = "Mead for the hall", Text = "Build a Brewhouse (Lore & Craft tab). Mead keeps your people happy.", Kind = "building", Building = "Brewhouse", Goal = 1, Reward = { Food = 40, Silver = 10 } },
+	{ Title = "Steam and birch twigs", Text = "Build a Bathhouse (Village tab). +6 happiness, and it keeps spirits up through a cold winter.", Kind = "building", Building = "Bathhouse", Goal = 1, Reward = { Wood = 30, Stone = 10 } },
 	{ Title = "The wolf winter", Text = "In winter, wolves prowl the meadow behind your village. Shoot one with the Bow.", Kind = "stat", Stat = "wolf", Goal = 1, Reward = { Hides = 6, Lore = 10 } },
+	{ Title = "House of the gods", Text = "Become a Hersir, then raise a Temple beside your Shrine (Faith tab). Its priests gather Lore and the whole village rejoices.", Kind = "building", Building = "Temple", Goal = 1, Reward = { Silver = 40, Lore = 30 } },
 }
 
 -- Ranks: your title grows with your village. Each rank raises how many
@@ -711,6 +802,8 @@ Config.Tech = {
 	Trapping = { Branch = "Buildings", Name = "Trapping", Description = "Unlocks the Hunting Lodge.", Cost = { Lore = 20 } },
 	TurfWalls = { Branch = "Buildings", Name = "Turf Walls", Description = "Homes packed with turf keep the heat in: they burn half the firewood in winter.", Cost = { Lore = 25, Wood = 30 } },
 	Chieftainship = { Branch = "Buildings", Name = "Chieftainship", Description = "Unlocks the Great Hall.", Cost = { Lore = 60, Silver = 20 }, Requires = { "Masonry" } },
+	Beekeeping = { Branch = "Buildings", Name = "Beekeeping", Description = "Apiaries make twice the honey.", Cost = { Lore = 15 } },
+	Coinage = { Branch = "Buildings", Name = "Coinage", Description = "Markets earn 50% more silver.", Cost = { Lore = 35, Silver = 10 }, Requires = { "Masonry" } },
 	-- Gear (needs a Smithy)
 	IronAxes = { Branch = "Gear", Name = "Iron Blades", Description = "Chop 50% more wood with fewer swings, and your Sword hits 50% harder.", Cost = { Lore = 20, Stone = 30 }, Building = "Smithy" },
 	Longbows = { Branch = "Gear", Name = "Yew Longbows", Description = "Arrows hit 50% harder and fly further.", Cost = { Lore = 25, Wood = 40 }, Building = "Smithy" },
@@ -725,6 +818,7 @@ Config.Tech = {
 	Feasting = { Branch = "Culture", Name = "Feasting", Description = "+10 happiness.", Cost = { Lore = 30, Food = 60 } },
 	Woodcraft = { Branch = "Culture", Name = "Woodcraft", Description = "Woodcutters work 30% faster.", Cost = { Lore = 25 } },
 	OpenArms = { Branch = "Culture", Name = "Open Arms", Description = "Twice as many immigrants arrive.", Cost = { Lore = 45 }, Requires = { "Feasting" } },
+	HerbLore = { Branch = "Culture", Name = "Herb Lore", Description = "Fallen settlers and warriors recover 30% faster.", Cost = { Lore = 25, Food = 20 } },
 	-- Religion (needs a Shrine; pick ONE patron path)
 	PathStorm = { Branch = "Religion", Name = "Path of the Storm", Description = "Patron of the sea: raids plunder 50% more, guards hit you 30% softer.", Cost = { Lore = 40 }, Building = "Shrine", Group = "Patron" },
 	PathHearth = { Branch = "Religion", Name = "Path of the Hearth", Description = "Patron of home: twice the births, +10 happiness.", Cost = { Lore = 40 }, Building = "Shrine", Group = "Patron" },

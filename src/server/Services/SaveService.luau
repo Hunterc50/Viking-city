@@ -28,6 +28,15 @@ local store = nil
 local storeError = nil
 local SAVE_VERSION = 1
 
+-- The saga's goals in their first order, to place old saves in the new one.
+local OLD_SAGA = {
+	"Food first", "Fell your first trees", "A woodcutter's hut", "Break some stone", "The hunt",
+	"Strike a bargain", "Room to grow", "Keepers of lore", "New knowledge", "A growing village",
+	"Plunder Greywater", "Shipwrights", "Take to the sea", "Master of the fjord", "Hold the line",
+	"A chieftain's hall", "Fishers of the fjord", "Shield wall!", "Storm the gate", "Mead for the hall",
+	"The wolf winter",
+}
+
 function SaveService:Init(allServices)
 	services = allServices
 	local ok, result = pcall(function()
@@ -108,6 +117,8 @@ function SaveService:Snapshot(colony)
 		happiness = colony.happiness,
 		day = colony.day,
 		quest = colony.quest,
+		-- by title too, so adding new goals to the saga never skips or repeats one
+		questTitle = Config.Quests[colony.quest or 1] and Config.Quests[colony.quest or 1].Title or nil,
 		rank = colony.rank,
 		stats = colony.stats,
 		land = colony.land,
@@ -133,6 +144,22 @@ function SaveService:Restore(colony, data)
 	colony.happiness = tonumber(data.happiness) or colony.happiness
 	colony.day = tonumber(data.day) or colony.day
 	colony.quest = tonumber(data.quest) or 1
+	-- saves from before goals were saved by title used the first saga's order
+	local title = data.questTitle
+	if type(title) ~= "string" and data.quest then
+		title = OLD_SAGA[colony.quest]
+		if not title and colony.quest > #OLD_SAGA then
+			title = "House of the gods" -- finished the old saga: carry on with the new goals at the end
+		end
+	end
+	if type(title) == "string" then
+		for i, q in Config.Quests do
+			if q.Title == title then
+				colony.quest = i
+				break
+			end
+		end
+	end
 	colony.rank = tonumber(data.rank) or 1
 	-- land first, so buildings out on the bought ground fit
 	local land = tonumber(data.land)

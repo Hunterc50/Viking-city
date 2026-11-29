@@ -61,12 +61,27 @@ end
 
 -- Resources -----------------------------------------------------------------
 
-function ColonyService:Storage(colony): number
+-- How much of `resource` the colony can hold. Without a resource, the
+-- general cap every resource shares (Granaries add Food on top of it).
+function ColonyService:Storage(colony, resource: string?): number
 	local total = Config.BaseStorage
 	for _, b in colony.buildings do
-		total += Config.Buildings[b.type].Storage or 0
+		local def = Config.Buildings[b.type]
+		total += def.Storage or 0
+		if resource and def.StorageFor then
+			total += def.StorageFor[resource] or 0
+		end
 	end
 	return total
+end
+
+-- The cap of every resource, for the HUD.
+function ColonyService:Caps(colony)
+	local caps = {}
+	for _, name in Config.ResourceOrder do
+		caps[name] = self:Storage(colony, name)
+	end
+	return caps
 end
 
 function ColonyService:Housing(colony): number
@@ -78,7 +93,7 @@ function ColonyService:Housing(colony): number
 end
 
 function ColonyService:Add(colony, resource: string, amount: number)
-	local cap = self:Storage(colony)
+	local cap = self:Storage(colony, resource)
 	colony.resources[resource] = math.clamp((colony.resources[resource] or 0) + amount, 0, cap)
 end
 
@@ -137,6 +152,7 @@ function ColonyService:Sync(colony)
 	local state = {
 		resources = resources,
 		storage = self:Storage(colony),
+		caps = self:Caps(colony),
 		population = adults + children,
 		adults = adults,
 		children = children,
