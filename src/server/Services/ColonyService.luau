@@ -205,6 +205,9 @@ end
 function ColonyService:Create(player: Player)
 	local index, origin, plot = services.PlotService:Assign(player)
 	if not index then
+		-- Server full (more players than village plots). Only happens if the
+		-- server size in Game Settings is above Config.MAX_PLOTS.
+		player:Kick("This valley is full. Rejoin to find another server with a free plot.")
 		return
 	end
 

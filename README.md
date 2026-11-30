@@ -126,7 +126,7 @@ Save your place afterwards. When you download a new version, copy your filled-in
 
 ## Publishing so friends can play
 
-See **PUBLISHING.md** for click-by-click steps: publish, turn on saving, set the server size to 8, upload the icon and thumbnail from the `publish` folder, and choose Friends only or Public.
+See **PUBLISHING.md** for click-by-click steps: publish, set the server size to 8, upload the icon and thumbnail from the `publish` folder, and choose Friends only or Public.
 
 ## Saving your village
 
