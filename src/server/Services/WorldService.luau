@@ -1046,6 +1046,19 @@ end
 
 -- Height of the terrain surface at x, z, where it is really drawn (terrain
 -- voxels can leave it a little above GROUND_Y). Water counts as ground.
+-- The water's edge at x: the first z (walking out from the beach toward the
+-- fjord) where the surface is water. Used to run raider ships aground right
+-- at the water line instead of up on the sand.
+function WorldService:WaterLine(x: number): number
+	for z = SHORE_Z + 10, SHORE_Z - 160, -2 do
+		local hit = groundAt(x, z)
+		if hit and hit.Material == M.Water then
+			return z
+		end
+	end
+	return SHORE_Z - 25
+end
+
 function WorldService:GroundHeight(x: number, z: number): number
 	local hit = groundAt(x, z)
 	return hit and hit.Position.Y or TOP

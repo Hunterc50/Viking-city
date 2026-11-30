@@ -173,11 +173,14 @@ sail = function(ship: Model, from: CFrame, to: CFrame, seconds: number, done: ((
 end
 
 -- Where the raiders' longship comes ashore: on the beach in front of the
--- plot, clear of the jetty and the moored ships. Bow toward the land (+Z).
+-- plot, clear of the jetty and the moored ships. Bow toward the land (+Z),
+-- its tip just touching the water line so the hull stays in the water.
+local BOW_REACH = 19 -- from the ship's middle to the tip of its bow
 local function landing(colony): (CFrame, CFrame)
 	local o = colony.origin
 	local x = o.X + Grid.PLOT_SIZE * 0.68
-	local beached = CFrame.new(x, -0.6, -61) * CFrame.Angles(math.rad(-3), math.pi, 0)
+	local shore = services.WorldService:WaterLine(x)
+	local beached = CFrame.new(x, -0.6, shore - BOW_REACH + 1) * CFrame.Angles(math.rad(-2), math.pi, 0)
 	local out = CFrame.new(x + 60, 0, -320) * CFrame.Angles(0, math.pi, 0)
 	return beached, out
 end
@@ -308,7 +311,7 @@ local function startRaid(colony, hold, ship: Model?)
 	local beached, out = landing(colony)
 	raid.shipFrom = out
 	-- they jump down off the bow onto the sand, one after another
-	local bow = beached.Position + Vector3.new(0, 0, 19)
+	local bow = beached.Position + Vector3.new(0, 0, BOW_REACH)
 	horn(colony, bow)
 	notify(colony, "RAID! " .. count .. " " .. hold.Name .. " raiders leap from their longship onto your beach! Your people take up arms!", "raid")
 	raid.landing = true
