@@ -15,7 +15,13 @@ This repository holds all the game's code. You edit it in **VS Code**, and **Roj
 - A big Nordic valley made of realistic terrain: a flat green building area, a fjord with docks, pine and birch forests, rocky outcrops and snow-capped mountains, with warm afternoon light, haze and sun rays.
 - Your own plot with a starting longhouse and 3 villagers.
 - Tools: **Axe** (key 1) for trees, **Pickaxe** (key 2) for rocks, **Bow** (key 3) for hunting, **Torch** (key 4) for burning, and the **Sword** (key 5), your real weapon. Axe and Pickaxe only scratch an enemy. Hold E on berry bushes to forage by hand.
-- 7 buildings: Longhouse and A-frame Cottage (housing), Woodcutter, Quarry, Barley Farm (jobs), Storehouse (storage), Palisade wall.
+- 36 buildings across 7 build tabs:
+  - **Housing:** Longhouse, A-frame Cottage, Great Hall.
+  - **Production:** Barley Farm, Fishery, Sheep Fold (mutton and hides, no hunting needed), Apiary (free honey, no workers), Hunting Lodge, Woodcutter, Quarry.
+  - **Village:** Storehouse, Granary (+400 food storage for winter), Village Well, Market Square (silver, Chieftain rank), Bathhouse (happiness, softens cold winters), Healer's Hut (fallen settlers recover twice as fast).
+  - **Lore & Craft:** Lore Hall, Smithy, Brewhouse. **Faith:** Shrine, Temple (needs a Shrine and Hersir rank; Lore and +10 happiness).
+  - **War & Sea:** Palisade, Gate, Watchtower, Training Ground (+3 warriors, tougher fighters), Shipyard, Jetty. Plus 8 decorations.
+- A 30-goal saga (top left) that teaches the game step by step, with a gold marker pointing at what to do next.
 - Villagers take jobs, walk to work (arms and legs swinging), eat, and get happier or sadder. Single adults marry and share a home, couples have babies named after a parent (like Astrid Bjornsdottir), babies toddle after their parents, children play and grow up, and old-timers become grey-bearded elders. Newcomers also arrive from neighbouring tribes.
 - Your village saves automatically (see "Saving your village").
 - Sea battles against a raider longship and other players' ships, and Clash-style raids on other players' villages.
@@ -61,7 +67,7 @@ Open the folder in VS Code, start Rojo (step 4), open your place in Studio, clic
 | Mine rocks | Press **2** for the Pickaxe, walk up to a rock and **click** to swing until it breaks apart (Masonry makes it faster) |
 | Hunt deer | Press **3** to hold the Bow, aim at a deer in the meadow and click (they run if you get too close) |
 | Forage berries | Walk to a berry bush and hold **E** |
-| Build | Pick a tab in the bottom menu (Housing, Production, Lore & Craft, Faith, War & Sea), hover a card to see what it does, click it, then click your land to place. Click the open tab again to fold the menu away |
+| Build | Pick a tab in the bottom menu (Housing, Production, Village, Lore & Craft, Faith, War & Sea, Decorations), hover a card to see what it does, click it, then click your land to place. Click the open tab again to fold the menu away |
 | Rotate building | **R** while placing |
 | Cancel | **Q**, or click the same button again |
 | Demolish | Click **Demolish** (right end of the tabs), then click one of your buildings (50% refund) |

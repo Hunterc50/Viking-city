@@ -1135,6 +1135,244 @@ function Builders.GreatHall(model, w, d)
 	end
 end
 
+-- Village life ---------------------------------------------------------------
+
+-- A wattle fence: posts with woven hazel between them (lower than a rail fence).
+local function wattle(model, w: number, d: number, gapSide: boolean?)
+	local hw, hd = w / 2 - 0.6, d / 2 - 0.6
+	local corners = { V3(-hw, 0, -hd), V3(hw, 0, -hd), V3(hw, 0, hd), V3(-hw, 0, hd) }
+	for i = 1, 4 do
+		local a, b = corners[i], corners[i % 4 + 1]
+		local len = (b - a).Magnitude
+		local mid = (a + b) / 2
+		local n = math.max(1, math.floor(len / 3))
+		for j = 0, n do
+			post(model, a:Lerp(b, j / n), 2.4, 0.35, Colors.Weathered)
+		end
+		if gapSide and i == 1 then
+			-- leave a gate gap in the middle of the front
+			for _, half in { -1, 1 } do
+				local seg = len / 2 - 2
+				local c = mid + (b - a).Unit * half * (seg / 2 + 2)
+				addPart(model, { Name = "Wattle", Size = V3(seg, 1.6, 0.3), CFrame = CFrame.lookAt(c + V3(0, 1.1, 0), c + (b - a).Unit + V3(0, 1.1, 0)) * CFrame.Angles(0, math.pi / 2, 0), Color = vary(Color3.fromRGB(120, 96, 66), 0.06), Material = Enum.Material.Fabric })
+			end
+		else
+			addPart(model, { Name = "Wattle", Size = V3(len, 1.6, 0.3), CFrame = CFrame.lookAt(mid + V3(0, 1.1, 0), b + V3(0, 1.1, 0)) * CFrame.Angles(0, math.pi / 2, 0), Color = vary(Color3.fromRGB(120, 96, 66), 0.06), Material = Enum.Material.Fabric })
+		end
+	end
+end
+
+-- A woolly sheep standing at `pos`, facing `turn`.
+local function sheep(model, pos: Vector3, turn: number, dark: boolean?)
+	local wool = dark and Color3.fromRGB(70, 62, 56) or vary(Color3.fromRGB(226, 220, 204), 0.05)
+	local cf = CFrame.new(pos) * CFrame.Angles(0, turn, 0)
+	addPart(model, { Name = "SheepWool", Size = V3(2, 1.5, 2.6), CFrame = cf * CFrame.new(0, 1.6, 0), Color = wool, Material = Enum.Material.Fabric, CanCollide = false })
+	addPart(model, { Name = "SheepHead", Size = V3(0.8, 0.9, 1), CFrame = cf * CFrame.new(0, 2, -1.7), Color = Color3.fromRGB(46, 40, 36), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+	for _, x in { -0.6, 0.6 } do
+		for _, z in { -0.8, 0.8 } do
+			noShadow(addPart(model, { Name = "SheepLeg", Size = V3(0.3, 1, 0.3), CFrame = cf * CFrame.new(x, 0.5, z), Color = Color3.fromRGB(46, 40, 36), Material = Enum.Material.SmoothPlastic, CanCollide = false }))
+		end
+	end
+end
+
+function Builders.SheepFold(model, w, d)
+	addPart(model, { Name = "Ground", Size = V3(w - 1, 0.2, d - 1), Position = V3(0, 0.1, 0), Color = Color3.fromRGB(96, 112, 64), Material = Enum.Material.Grass })
+	wattle(model, w, d, true)
+	-- the shepherd's little turf hut in the back corner
+	hall(model, CFrame.new(-w / 2 + 5.5, 0, d / 2 - 5), { w = 7, d = 6, wallH = 3.6, roof = "turf", dragons = false, shields = false, smoke = true })
+	-- hay rack and a water trough
+	addPart(model, { Name = "Trough", Size = V3(5, 0.9, 1.3), Position = V3(4, 0.6, 3), Color = Colors.DarkWood, Material = Enum.Material.WoodPlanks })
+	addPart(model, { Name = "Water", Size = V3(4.6, 0.1, 0.9), Position = V3(4, 1.06, 3), Color = Color3.fromRGB(70, 100, 120), Material = Enum.Material.Glass, CanCollide = false })
+	addPart(model, { Name = "Hay", Size = V3(3, 1.6, 2), Position = V3(w / 2 - 3, 0.9, d / 2 - 3), Color = Colors.Thatch, Material = Enum.Material.Grass })
+	local flock = { { V3(-3, 0, -3), 0.4 }, { V3(1.5, 0, -5), -1.1 }, { V3(5, 0, -1.5), 2.2 }, { V3(-1, 0, 1.5), 3.6, true }, { V3(2, 0, 6.5), 1.2 } }
+	for _, s in flock do
+		sheep(model, s[1], s[2], s[3])
+	end
+end
+
+function Builders.Apiary(model, w, d)
+	addPart(model, { Name = "Garden", Size = V3(w - 1, 0.2, d - 1), Position = V3(0, 0.1, 0), Color = Color3.fromRGB(92, 116, 60), Material = Enum.Material.Grass })
+	-- a low bench with straw skeps, and wildflowers around
+	for _, z in { -2.5, 2.5 } do
+		addPart(model, { Name = "Bench", Size = V3(10, 0.4, 2), Position = V3(0, 1.4, z), Color = Colors.Weathered, Material = Enum.Material.WoodPlanks })
+		for _, x in { -4, 4 } do
+			post(model, V3(x, 0, z), 1.2, 0.4)
+		end
+		for i = -1, 1 do
+			local skep = addPart(model, { Name = "Skep", Shape = Enum.PartType.Ball, Size = V3(2, 2, 2), Position = V3(i * 3.2, 2.6, z), Color = vary(Color3.fromRGB(200, 164, 90), 0.06), Material = Enum.Material.Fabric })
+			addPart(model, { Name = "SkepDoor", Size = V3(0.5, 0.3, 0.2), Position = skep.Position + V3(0, -0.6, -0.95), Color = Color3.fromRGB(30, 24, 18), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+		end
+	end
+	local flowers = { Color3.fromRGB(230, 210, 90), Color3.fromRGB(180, 120, 200), Color3.fromRGB(240, 240, 240), Color3.fromRGB(220, 90, 80) }
+	for i = 1, 16 do
+		local a = i / 16 * math.pi * 2
+		local r = 6 + (i % 3) * 0.4
+		noShadow(addPart(model, { Name = "Flower", Size = V3(0.5, 0.5, 0.5), Position = V3(math.cos(a) * r, 0.5, math.sin(a) * r), Color = flowers[i % #flowers + 1], Material = Enum.Material.SmoothPlastic, CanCollide = false }))
+	end
+	-- a few bees, glowing faintly so you can spot them
+	for i = 1, 5 do
+		noShadow(addPart(model, { Name = "Bee", Shape = Enum.PartType.Ball, Size = V3(0.25, 0.25, 0.25), Position = V3(-3 + i * 1.3, 3.6 + (i % 2) * 0.6, (i % 3 - 1) * 2), Color = Color3.fromRGB(240, 190, 40), Material = Enum.Material.Neon, CanCollide = false }))
+	end
+end
+
+function Builders.Granary(model, w, d)
+	-- raised on stone stilts with mushroom caps so rats can't climb in
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			local p = V3(x * (w / 2 - 3), 0, z * (d / 2 - 3))
+			addPart(model, { Name = "Staddle", Size = V3(1, 2.2, 1), Position = p + V3(0, 1.1, 0), Color = Colors.Stone, Material = Enum.Material.Slate })
+			addPart(model, { Name = "StaddleCap", Shape = Enum.PartType.Cylinder, Size = V3(0.5, 2.2, 2.2), CFrame = CFrame.new(p + V3(0, 2.4, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Colors.Stone, Material = Enum.Material.Slate })
+		end
+	end
+	hall(model, CFrame.new(0, 2.6, 0), { w = w - 4, d = d - 5, wallH = 5, roof = "thatch", pitch = 45, dragons = false, shields = false, lantern = false })
+	-- steps up to the door and sacks of grain
+	for i = 1, 3 do
+		addPart(model, { Name = "Step", Size = V3(2.4, 0.5, 1), Position = V3(0, i * 0.8 - 0.3, -d / 2 + 1.6 + (3 - i) * 0.9 - 0.4), Color = Colors.Weathered, Material = Enum.Material.WoodPlanks })
+	end
+	for i, p in { V3(-5, 0, -6.5), V3(-3.6, 0, -6.8), V3(5, 0, -6.4) } do
+		addPart(model, { Name = "Sack" .. i, Shape = Enum.PartType.Ball, Size = V3(1.6, 1.8, 1.6), Position = p + V3(0, 0.9, 0), Color = vary(Color3.fromRGB(190, 166, 120), 0.06), Material = Enum.Material.Fabric })
+	end
+end
+
+function Builders.Well(model, _w, _d)
+	-- a round stone well with a little roof and a winch
+	for i = 1, 10 do
+		local a = i / 10 * math.pi * 2
+		addPart(model, { Name = "WellStone", Size = V3(1.3, 2.2, 0.8), CFrame = CFrame.new(math.cos(a) * 1.9, 1.1, math.sin(a) * 1.9) * CFrame.Angles(0, -a + math.pi / 2, 0), Color = vary(Colors.Stone, 0.1), Material = Enum.Material.Cobblestone })
+	end
+	addPart(model, { Name = "Water", Shape = Enum.PartType.Cylinder, Size = V3(0.2, 3.2, 3.2), CFrame = CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(40, 70, 90), Material = Enum.Material.Glass, CanCollide = false })
+	for _, x in { -1, 1 } do
+		post(model, V3(x * 2.1, 0, 0), 5.2, 0.4)
+	end
+	addPart(model, { Name = "Winch", Shape = Enum.PartType.Cylinder, Size = V3(4.4, 0.5, 0.5), Position = V3(0, 4, 0), Color = Colors.Wood })
+	noShadow(addPart(model, { Name = "Rope", Size = V3(0.1, 2, 0.1), Position = V3(0, 2.9, 0), Color = Colors.Thatch, Material = Enum.Material.Fabric, CanCollide = false }))
+	addPart(model, { Name = "Bucket", Shape = Enum.PartType.Cylinder, Size = V3(0.8, 0.8, 0.8), CFrame = CFrame.new(0, 1.9, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Colors.DarkWood })
+	for _, side in { 1, -1 } do
+		addPart(model, { Name = "Roof", Size = V3(5.4, 0.3, 3.2), CFrame = CFrame.new(0, 5.8, side * 1.1) * CFrame.Angles(side * math.rad(35), 0, 0), Color = Colors.Shingle, Material = Enum.Material.WoodPlanks })
+	end
+end
+
+-- A market stall with a striped awning.
+local function stall(model, cf: CFrame, cloth: Color3, goods: Color3)
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			post(model, (cf * CFrame.new(x * 2.4, 0, z * 1.5)).Position, z < 0 and 4.6 or 5.4, 0.3)
+		end
+	end
+	addPart(model, { Name = "Counter", Size = V3(5, 0.4, 2.6), CFrame = cf * CFrame.new(0, 2.2, 0), Color = Colors.Weathered, Material = Enum.Material.WoodPlanks })
+	for i = -2, 2 do
+		addPart(model, { Name = "Awning", Size = V3(1.06, 0.15, 3.6), CFrame = cf * CFrame.new(i * 1.05, 5.1, -0.2) * CFrame.Angles(math.rad(-14), 0, 0), Color = i % 2 == 0 and cloth or Color3.fromRGB(226, 214, 190), Material = Enum.Material.Fabric, CanCollide = false })
+	end
+	for i = -1, 1 do
+		addPart(model, { Name = "Goods", Size = V3(1.1, 0.7, 0.9), CFrame = cf * CFrame.new(i * 1.5, 2.75, 0.2), Color = vary(goods, 0.12), Material = Enum.Material.Fabric, CanCollide = false })
+	end
+end
+
+function Builders.Market(model, w, d)
+	addPart(model, { Name = "Square", Size = V3(w - 1, 0.3, d - 1), Position = V3(0, 0.15, 0), Color = Color3.fromRGB(112, 104, 92), Material = Enum.Material.Cobblestone })
+	stall(model, CFrame.new(-6, 0, 6) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(150, 40, 36), Color3.fromRGB(160, 116, 80)) -- furs
+	stall(model, CFrame.new(6, 0, 6) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(40, 70, 130), Color3.fromRGB(190, 160, 70)) -- amber and honey
+	stall(model, CFrame.new(-7, 0, -4) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(70, 110, 60), Color3.fromRGB(176, 170, 150)) -- fish
+	-- a weighing scale in the middle, the merchant's silver
+	post(model, V3(2, 0, -3), 4, 0.35)
+	addPart(model, { Name = "ScaleBeam", Size = V3(3, 0.2, 0.2), Position = V3(2, 4, -3), Color = Colors.Iron, Material = Enum.Material.Metal })
+	for _, x in { -1.4, 1.4 } do
+		noShadow(addPart(model, { Name = "ScalePan", Shape = Enum.PartType.Cylinder, Size = V3(0.15, 1, 1), CFrame = CFrame.new(2 + x, 3.2, -3) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(176, 130, 70), Material = Enum.Material.Metal, CanCollide = false }))
+	end
+	addPart(model, { Name = "Chest", Size = V3(2, 1.3, 1.3), Position = V3(5, 0.95, -4), Color = Colors.DarkWood, Material = Enum.Material.WoodPlanks })
+	addPart(model, { Name = "Silver", Size = V3(1.6, 0.25, 0.9), Position = V3(5, 1.7, -4), Color = Color3.fromRGB(210, 210, 216), Material = Enum.Material.Metal, CanCollide = false })
+	for _, p in { V3(-2, 0, -8), V3(9, 0, -8) } do
+		addPart(model, { Name = "Barrel", Shape = Enum.PartType.Cylinder, Size = V3(1.8, 1.5, 1.5), CFrame = CFrame.new(p + V3(0, 0.9, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = vary(Color3.fromRGB(116, 78, 48), 0.08), Material = Enum.Material.WoodPlanks })
+	end
+	lantern(model, CFrame.new(2, 4.6, -3))
+end
+
+function Builders.Bathhouse(model, w, d)
+	-- a low dark log sauna with steam rising, and a cold plunge pool in front
+	hall(model, CFrame.new(-1, 0, 3), { w = 10, d = 7, wallH = 4.2, roof = "turf", dragons = false, shields = false, smoke = true })
+	addPart(model, { Name = "PoolRim", Size = V3(7, 0.8, 5), Position = V3(1.5, 0.4, -4.5), Color = Colors.Stone, Material = Enum.Material.Slate })
+	addPart(model, { Name = "Pool", Size = V3(6, 0.2, 4), Position = V3(1.5, 0.75, -4.5), Color = Color3.fromRGB(90, 130, 150), Material = Enum.Material.Glass, CanCollide = false })
+	local steam = addPart(model, { Name = "Steam", Size = V3(2, 0.4, 2), Position = V3(-5, 1, -0.2), Color = Colors.Stone, Material = Enum.Material.Slate })
+	local s = Instance.new("Smoke")
+	s.Color = Color3.fromRGB(240, 240, 240)
+	s.Opacity = 0.18
+	s.RiseVelocity = 2
+	s.Size = 2
+	s.Parent = steam
+	-- birch whisks drying and a stack of split wood for the stove
+	for i = 1, 3 do
+		noShadow(addPart(model, { Name = "Whisk", Size = V3(0.5, 1.4, 0.3), Position = V3(-6 + i * 0.7, 2.6, -0.6), Color = Color3.fromRGB(90, 120, 60), Material = Enum.Material.Grass, CanCollide = false }))
+	end
+	logPile(model, CFrame.new(w / 2 - 2, 0, 3) * CFrame.Angles(0, math.pi / 2, 0))
+end
+
+function Builders.HealersHut(model, w, d)
+	hall(model, CFrame.new(-1, 0, 2.5), { w = 9, d = 7, wallH = 4.4, roof = "thatch", dragons = false, smoke = true })
+	-- herb garden beds and bundles of herbs hung to dry
+	local herbs = { Color3.fromRGB(80, 130, 70), Color3.fromRGB(140, 110, 170), Color3.fromRGB(200, 180, 80) }
+	for i = 1, 3 do
+		addPart(model, { Name = "HerbBed", Size = V3(3.2, 0.5, 1.6), Position = V3(-6 + i * 3.4, 0.25, -5.6), Color = Colors.Soil, Material = Enum.Material.Ground })
+		for j = -1, 1 do
+			noShadow(addPart(model, { Name = "Herb", Shape = Enum.PartType.Ball, Size = V3(0.9, 0.8, 0.9), Position = V3(-6 + i * 3.4 + j, 0.8, -5.6), Color = vary(herbs[i], 0.1), Material = Enum.Material.Grass, CanCollide = false }))
+		end
+	end
+	post(model, V3(4.8, 0, -2), 3.6, 0.3)
+	post(model, V3(7.2, 0, -2), 3.6, 0.3)
+	addPart(model, { Name = "Rack", Size = V3(3, 0.2, 0.2), Position = V3(6, 3.5, -2), Color = Colors.DarkWood })
+	for i = 0, 3 do
+		noShadow(addPart(model, { Name = "HerbBundle", Size = V3(0.4, 1, 0.4), Position = V3(4.9 + i * 0.7, 2.9, -2), Color = herbs[i % 3 + 1], Material = Enum.Material.Grass, CanCollide = false }))
+	end
+	-- a bubbling pot on a small fire
+	campfire(model, V3(6, 0, 3.5))
+	addPart(model, { Name = "Pot", Shape = Enum.PartType.Ball, Size = V3(1.4, 1.2, 1.4), Position = V3(6, 1.2, 3.5), Color = Color3.fromRGB(40, 38, 36), Material = Enum.Material.Metal, CanCollide = false })
+end
+
+function Builders.TrainingGround(model, w, d)
+	addPart(model, { Name = "Yard", Size = V3(w - 1, 0.25, d - 1), Position = V3(0, 0.12, 0), Color = Color3.fromRGB(120, 100, 76), Material = Enum.Material.Ground })
+	-- a sparring ring of short posts
+	for i = 1, 12 do
+		local a = i / 12 * math.pi * 2
+		post(model, V3(math.cos(a) * 5, 0, math.sin(a) * 5 + 2), 1.2, 0.4, Colors.Weathered)
+	end
+	-- straw targets along the back
+	for _, x in { -7, -2.5 } do
+		post(model, V3(x, 0, -7), 3.2, 0.3)
+		local target = addPart(model, { Name = "Target", Shape = Enum.PartType.Cylinder, Size = V3(0.6, 3, 3), CFrame = CFrame.new(x, 3.2, -7) * CFrame.Angles(0, math.pi / 2, 0), Color = Colors.Thatch, Material = Enum.Material.Grass })
+		addPart(model, { Name = "Bullseye", Shape = Enum.PartType.Cylinder, Size = V3(0.65, 1, 1), CFrame = target.CFrame, Color = Color3.fromRGB(150, 40, 36), Material = Enum.Material.Fabric, CanCollide = false })
+	end
+	-- a straw dummy on a post to hack at
+	post(model, V3(6, 0, -6), 3, 0.4)
+	addPart(model, { Name = "Dummy", Size = V3(1.4, 2.2, 0.9), Position = V3(6, 3.6, -6), Color = Colors.Thatch, Material = Enum.Material.Grass })
+	addPart(model, { Name = "DummyArms", Size = V3(3.4, 0.4, 0.4), Position = V3(6, 4.2, -6), Color = Colors.Wood })
+	addPart(model, { Name = "DummyHead", Shape = Enum.PartType.Ball, Size = V3(1.1, 1.1, 1.1), Position = V3(6, 5.3, -6), Color = Colors.Thatch, Material = Enum.Material.Fabric })
+	-- weapon rack with painted shields
+	addPart(model, { Name = "Rack", Size = V3(6, 0.3, 0.3), Position = V3(7, 2.6, 6), Color = Colors.DarkWood })
+	for _, x in { 4.4, 9.6 } do
+		post(model, V3(x, 0, 6), 3, 0.35)
+	end
+	local paint = { Color3.fromRGB(150, 40, 36), Color3.fromRGB(196, 160, 80), Color3.fromRGB(40, 70, 130) }
+	for i = 1, 3 do
+		addPart(model, { Name = "Shield", Shape = Enum.PartType.Cylinder, Size = V3(0.2, 1.8, 1.8), CFrame = CFrame.new(4.8 + i * 1.6, 1.8, 6.3) * CFrame.Angles(0, math.pi / 2, 0), Color = paint[i], Material = Enum.Material.WoodPlanks })
+	end
+	brazier(model, V3(-8, 0, 7), 3.2)
+end
+
+function Builders.Temple(model, w, d)
+	-- a tall stave temple: stone plinth, steep stacked roofs, dragon heads
+	addPart(model, { Name = "Plinth", Size = V3(w - 1, 1, d - 1), Position = V3(0, 0.5, 0), Color = Colors.Stone, Material = Enum.Material.Cobblestone })
+	hall(model, CFrame.new(0, 1, 2), { w = w - 8, d = d - 10, wallH = 8, roof = "shingle", pitch = 50, smoke = false })
+	-- an open porch with carved pillars and the god-posts
+	for _, x in { -4, 4 } do
+		post(model, V3(x, 1, -d / 2 + 3), 9, 0.9, Colors.DarkWood)
+		addPart(model, { Name = "Carving", Size = V3(1.2, 1.4, 1.2), Position = V3(x, 10.4, -d / 2 + 3), Color = Color3.fromRGB(170, 130, 50), Material = Enum.Material.Wood })
+	end
+	addPart(model, { Name = "Porch", Size = V3(10, 0.6, 3.6), CFrame = CFrame.new(0, 10, -d / 2 + 3.6) * CFrame.Angles(math.rad(-18), 0, 0), Color = Colors.Shingle, Material = Enum.Material.WoodPlanks })
+	brazier(model, V3(-7, 1, -d / 2 + 2.5), 3.8)
+	brazier(model, V3(7, 1, -d / 2 + 2.5), 3.8)
+	runestone(model, V3(-w / 2 + 2, 1, d / 2 - 3), 4.4, 0.3)
+	runestone(model, V3(w / 2 - 2, 1, d / 2 - 3), 3.8, -0.3)
+end
+
 -- Builds a building model for `buildingType` in its unrotated orientation.
 function ModelFactory.building(buildingType: string): Model
 	local def = Config.Buildings[buildingType]

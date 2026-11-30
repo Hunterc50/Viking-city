@@ -55,11 +55,21 @@ WarbandService.Warriors = function(_, colony)
 end
 
 function WarbandService:Max(colony): number
-	return W.MaxByRank[services.RankService:Rank(colony)] or W.MaxByRank[#W.MaxByRank]
+	local max = W.MaxByRank[services.RankService:Rank(colony)] or W.MaxByRank[#W.MaxByRank]
+	-- a Training Ground (one counts) drills more warriors
+	local counted = {}
+	for _, b in colony.buildings do
+		local extra = Config.Buildings[b.type].ExtraWarriors
+		if extra and not counted[b.type] then
+			counted[b.type] = true
+			max += extra
+		end
+	end
+	return max
 end
 
 local function maxHealth(colony): number
-	return W.Health + (services.ColonyService:Has(colony, "ChainMail") and 40 or 0)
+	return W.Health + (services.ColonyService:Has(colony, "ChainMail") and 40 or 0) + (services.ColonyService:HasBuilding(colony, "TrainingGround") and 25 or 0)
 end
 
 local function blowDamage(colony): number
@@ -303,7 +313,18 @@ end
 -- after Config.Villagers.RecoverSeconds (see recover).
 local function fall(colony, v)
 	local back = Config.Villagers.RecoverSeconds or 120
-	services.ColonyService:Notify(colony, v.name .. " has fallen! They'll be back on their feet in " .. math.floor(back / 60 + 0.5) .. " minutes.", "bad")
+	-- a tended Healer's Hut and Herb Lore get them up sooner
+	for id, b in colony.buildings do
+		local heals = Config.Buildings[b.type].Heals
+		if heals and services.VillagerService:Staffed(colony, id) then
+			back *= heals
+			break
+		end
+	end
+	if services.ColonyService:Has(colony, "HerbLore") then
+		back *= 0.7
+	end
+	services.ColonyService:Notify(colony, v.name .. " has fallen! They'll be back on their feet in " .. (back >= 90 and math.floor(back / 60 + 0.5) .. " minutes" or math.floor(back) .. " seconds") .. ".", "bad")
 	v.down = true
 	v.downUntil = os.clock() + back
 	v.militia = nil
