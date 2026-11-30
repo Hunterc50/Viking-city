@@ -13218,6 +13218,23 @@ local function openSpot(): Vector3?
 	return nil
 end
 
+-- True if (x, z) is outside every village plot (the most each plot's land
+-- can grow to). Trees and rocks out there belong to nobody, so anyone may
+-- harvest them: behind the plots, out west by Greywater Hold, anywhere.
+local LAND_MIN_X, _, LAND_MAX_X = Grid.maxBounds()
+function WildlandsService:OpenLand(pos: Vector3): boolean
+	if pos.Z < -50 or pos.Z > LAND_MAX_Z * Config.CELL + 12 then
+		return true
+	end
+	for i = 1, Config.MAX_PLOTS do
+		local o = Grid.plotOrigin(i)
+		if pos.X > o.X + LAND_MIN_X * Config.CELL - 8 and pos.X < o.X + LAND_MAX_X * Config.CELL + 8 then
+			return false
+		end
+	end
+	return true
+end
+
 -- Trees, rocks and silver veins --------------------------------------------------
 
 local function spawnNode(kind: string)
@@ -13267,13 +13284,17 @@ end
 
 -- The forest and boulders that the world grew behind the plots become
 -- harvestable too, so every tree out there can be chopped.
-local SCENERY_KINDS = { Pine = "Tree", Spruce = "Tree", Birch = "Tree", Boulder = "Rock" }
+-- (the Tree_/Rock names are the imported 3D mesh versions, see ModelFactory)
+local SCENERY_KINDS = {
+	Pine = "Tree", Spruce = "Tree", Birch = "Tree", Boulder = "Rock",
+	Tree_Pine = "Tree", Tree_Spruce = "Tree", Tree_Birch = "Tree", Rock = "Rock",
+}
 adopt = function(model: Instance)
 	local kind = model:IsA("Model") and SCENERY_KINDS[model.Name]
 	if not kind or nodes[model] then
 		return
 	end
-	if not WildlandsService:InWild(model:GetPivot().Position) then
+	if not WildlandsService:OpenLand(model:GetPivot().Position) then
 		return
 	end
 	local main = model:FindFirstChild("Trunk") or model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
@@ -13320,7 +13341,7 @@ end
 -- A swing of the Axe or Pickaxe in the wildlands. Returns true if it hit something.
 function WildlandsService:Hit(player: Player, toolName: string, root: BasePart): boolean
 	local colony = services.ColonyService:Get(player)
-	if not colony or not self:InWild(root.Position) then
+	if not colony or not self:OpenLand(root.Position) then
 		return false
 	end
 	local best, bestDist = nil, 10
