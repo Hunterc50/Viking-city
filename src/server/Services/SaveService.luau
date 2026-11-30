@@ -254,20 +254,37 @@ function SaveService:Restore(colony, data)
 	end)
 end
 
+-- Saves still being written. The server waits for these before it shuts
+-- down, so the last player to leave never loses their village.
+local pending = 0
+
+local function write(key: string, data)
+	pending += 1
+	for attempt = 1, 3 do
+		local ok, err = pcall(function()
+			store:SetAsync(key, data)
+		end)
+		if ok then
+			break
+		end
+		warn("[SaveService] save failed (try " .. attempt .. "): " .. tostring(err))
+		if attempt < 3 then
+			task.wait(attempt * 2)
+		end
+	end
+	pending -= 1
+end
+
 function SaveService:Save(colony)
 	if not store or not colony.canSave then
 		return
 	end
-	local data = self:Snapshot(colony)
-	local key = keyFor(colony.player)
-	task.spawn(function()
-		local ok, err = pcall(function()
-			store:SetAsync(key, data)
-		end)
-		if not ok then
-			warn("[SaveService] save failed: " .. tostring(err))
-		end
-	end)
+	local ok, data = pcall(self.Snapshot, self, colony)
+	if not ok then
+		warn("[SaveService] couldn't pack up a village: " .. tostring(data))
+		return
+	end
+	task.spawn(write, keyFor(colony.player), data)
 end
 
 -- Explains in the message feed why saving is off.
@@ -282,11 +299,12 @@ end
 function SaveService:Start()
 	game:BindToClose(function()
 		for _, colony in services.ColonyService:All() do
-			if colony.canSave then
-				pcall(function()
-					store:SetAsync(keyFor(colony.player), self:Snapshot(colony))
-				end)
-			end
+			self:Save(colony)
+		end
+		-- Roblox gives a closing server about 30 seconds.
+		local deadline = os.clock() + 25
+		while pending > 0 and os.clock() < deadline do
+			task.wait(0.25)
 		end
 	end)
 

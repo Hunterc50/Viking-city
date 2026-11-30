@@ -6366,6 +6366,9 @@ end
 function ColonyService:Create(player: Player)
 	local index, origin, plot = services.PlotService:Assign(player)
 	if not index then
+		-- Server full (more players than village plots). Only happens if the
+		-- server size in Game Settings is above Config.MAX_PLOTS.
+		player:Kick("This valley is full. Rejoin to find another server with a free plot.")
 		return
 	end
 
@@ -9616,20 +9619,37 @@ function SaveService:Restore(colony, data)
 	end)
 end
 
+-- Saves still being written. The server waits for these before it shuts
+-- down, so the last player to leave never loses their village.
+local pending = 0
+
+local function write(key: string, data)
+	pending += 1
+	for attempt = 1, 3 do
+		local ok, err = pcall(function()
+			store:SetAsync(key, data)
+		end)
+		if ok then
+			break
+		end
+		warn("[SaveService] save failed (try " .. attempt .. "): " .. tostring(err))
+		if attempt < 3 then
+			task.wait(attempt * 2)
+		end
+	end
+	pending -= 1
+end
+
 function SaveService:Save(colony)
 	if not store or not colony.canSave then
 		return
 	end
-	local data = self:Snapshot(colony)
-	local key = keyFor(colony.player)
-	task.spawn(function()
-		local ok, err = pcall(function()
-			store:SetAsync(key, data)
-		end)
-		if not ok then
-			warn("[SaveService] save failed: " .. tostring(err))
-		end
-	end)
+	local ok, data = pcall(self.Snapshot, self, colony)
+	if not ok then
+		warn("[SaveService] couldn't pack up a village: " .. tostring(data))
+		return
+	end
+	task.spawn(write, keyFor(colony.player), data)
 end
 
 -- Explains in the message feed why saving is off.
@@ -9644,11 +9664,12 @@ end
 function SaveService:Start()
 	game:BindToClose(function()
 		for _, colony in services.ColonyService:All() do
-			if colony.canSave then
-				pcall(function()
-					store:SetAsync(keyFor(colony.player), self:Snapshot(colony))
-				end)
-			end
+			self:Save(colony)
+		end
+		-- Roblox gives a closing server about 30 seconds.
+		local deadline = os.clock() + 25
+		while pending > 0 and os.clock() < deadline do
+			task.wait(0.25)
 		end
 	end)
 
@@ -11133,11 +11154,14 @@ sail = function(ship: Model, from: CFrame, to: CFrame, seconds: number, done: ((
 end
 
 -- Where the raiders' longship comes ashore: on the beach in front of the
--- plot, clear of the jetty and the moored ships. Bow toward the land (+Z).
+-- plot, clear of the jetty and the moored ships. Bow toward the land (+Z),
+-- its tip just touching the water line so the hull stays in the water.
+local BOW_REACH = 19 -- from the ship's middle to the tip of its bow
 local function landing(colony): (CFrame, CFrame)
 	local o = colony.origin
 	local x = o.X + Grid.PLOT_SIZE * 0.68
-	local beached = CFrame.new(x, -0.6, -61) * CFrame.Angles(math.rad(-3), math.pi, 0)
+	local shore = services.WorldService:WaterLine(x)
+	local beached = CFrame.new(x, -0.6, shore - BOW_REACH + 1) * CFrame.Angles(math.rad(-2), math.pi, 0)
 	local out = CFrame.new(x + 60, 0, -320) * CFrame.Angles(0, math.pi, 0)
 	return beached, out
 end
@@ -11268,7 +11292,7 @@ local function startRaid(colony, hold, ship: Model?)
 	local beached, out = landing(colony)
 	raid.shipFrom = out
 	-- they jump down off the bow onto the sand, one after another
-	local bow = beached.Position + Vector3.new(0, 0, 19)
+	local bow = beached.Position + Vector3.new(0, 0, BOW_REACH)
 	horn(colony, bow)
 	notify(colony, "RAID! " .. count .. " " .. hold.Name .. " raiders leap from their longship onto your beach! Your people take up arms!", "raid")
 	raid.landing = true
@@ -13197,6 +13221,23 @@ local function openSpot(): Vector3?
 	return nil
 end
 
+-- True if (x, z) is outside every village plot (the most each plot's land
+-- can grow to). Trees and rocks out there belong to nobody, so anyone may
+-- harvest them: behind the plots, out west by Greywater Hold, anywhere.
+local LAND_MIN_X, _, LAND_MAX_X = Grid.maxBounds()
+function WildlandsService:OpenLand(pos: Vector3): boolean
+	if pos.Z < -50 or pos.Z > LAND_MAX_Z * Config.CELL + 12 then
+		return true
+	end
+	for i = 1, Config.MAX_PLOTS do
+		local o = Grid.plotOrigin(i)
+		if pos.X > o.X + LAND_MIN_X * Config.CELL - 8 and pos.X < o.X + LAND_MAX_X * Config.CELL + 8 then
+			return false
+		end
+	end
+	return true
+end
+
 -- Trees, rocks and silver veins --------------------------------------------------
 
 local function spawnNode(kind: string)
@@ -13246,13 +13287,17 @@ end
 
 -- The forest and boulders that the world grew behind the plots become
 -- harvestable too, so every tree out there can be chopped.
-local SCENERY_KINDS = { Pine = "Tree", Spruce = "Tree", Birch = "Tree", Boulder = "Rock" }
+-- (the Tree_/Rock names are the imported 3D mesh versions, see ModelFactory)
+local SCENERY_KINDS = {
+	Pine = "Tree", Spruce = "Tree", Birch = "Tree", Boulder = "Rock",
+	Tree_Pine = "Tree", Tree_Spruce = "Tree", Tree_Birch = "Tree", Rock = "Rock",
+}
 adopt = function(model: Instance)
 	local kind = model:IsA("Model") and SCENERY_KINDS[model.Name]
 	if not kind or nodes[model] then
 		return
 	end
-	if not WildlandsService:InWild(model:GetPivot().Position) then
+	if not WildlandsService:OpenLand(model:GetPivot().Position) then
 		return
 	end
 	local main = model:FindFirstChild("Trunk") or model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
@@ -13299,7 +13344,7 @@ end
 -- A swing of the Axe or Pickaxe in the wildlands. Returns true if it hit something.
 function WildlandsService:Hit(player: Player, toolName: string, root: BasePart): boolean
 	local colony = services.ColonyService:Get(player)
-	if not colony or not self:InWild(root.Position) then
+	if not colony or not self:OpenLand(root.Position) then
 		return false
 	end
 	local best, bestDist = nil, 10
@@ -15167,6 +15212,19 @@ end
 
 -- Height of the terrain surface at x, z, where it is really drawn (terrain
 -- voxels can leave it a little above GROUND_Y). Water counts as ground.
+-- The water's edge at x: the first z (walking out from the beach toward the
+-- fjord) where the surface is water. Used to run raider ships aground right
+-- at the water line instead of up on the sand.
+function WorldService:WaterLine(x: number): number
+	for z = SHORE_Z + 10, SHORE_Z - 160, -2 do
+		local hit = groundAt(x, z)
+		if hit and hit.Material == M.Water then
+			return z
+		end
+	end
+	return SHORE_Z - 25
+end
+
 function WorldService:GroundHeight(x: number, z: number): number
 	local hit = groundAt(x, z)
 	return hit and hit.Position.Y or TOP
